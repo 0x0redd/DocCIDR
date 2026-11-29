@@ -1,0 +1,61 @@
+# Recreate the conda env "dl" (Python 3.10, Windows).
+# Captured from C:\Users\FERRA\.conda\envs\dl
+#
+# PyTorch below is the CUDA 12.4 wheel (torch 2.6.0+cu124).
+# If the other machine has no NVIDIA GPU, see ENVIRONMENT.md and
+# install the CPU wheel instead of this line.
+--extra-index-url https://download.pytorch.org/whl/cu124
+
+# Deep learning
+tensorflow==2.21.0
+keras==3.12.4
+torch==2.6.0+cu124
+numpy==1.26.4
+
+# Hugging Face
+transformers==5.20.1
+tokenizers==0.23.3
+sentence-transformers==6.1.0
+datasets==5.1.0
+accelerate==1.15.0
+huggingface_hub==1.33.0
+safetensors==0.8.0
+
+# Zheng 2018 CID notebook
+gensim==4.4.0
+nltk==3.10.3
+stanza==1.15.1
+stanfordcorenlp==3.9.1.1
+scikit-learn==1.7.2
+
+# Scientific stack
+scipy==1.15.3
+pandas==2.3.3
+matplotlib==3.10.9
+seaborn==0.13.2
+opencv-python==4.10.0.84
+pillow==12.3.0
+networkx==3.4.2
+sympy==1.13.1
+joblib==1.6.0
+tqdm==4.70.1
+
+# Text utilities already installed in dl
+contractions==0.1.73
+emoji==2.16.0
+textsearch==0.0.24
+pyahocorasick==2.3.1
+regex==2026.9.29
+udapi==0.5.2
+udtools==0.2.9
+
+# Notebook
+jupyter==1.1.1
+notebook==7.6.3
+ipykernel==7.3.0
+ipywidgets==8.1.9
+
+# Other projects that share this env
+Django==5.2.18
+django-cors-headers==4.9.0
+djangorestframework==3.18.3

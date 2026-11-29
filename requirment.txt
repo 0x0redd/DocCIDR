@@ -6,6 +6,8 @@ stanfordcorenlp
 numpy
 jupyter
 ipykernel
+# Install CUDA torch (not the CPU wheel) into dl/:
+#   pip install torch --index-url https://download.pytorch.org/whl/cu124
 torch
 stanza
 transformers
