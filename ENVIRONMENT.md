@@ -77,3 +77,9 @@ jupyter notebook zheng2018_cid.ipynb
 ```
 
 Run the notebook top to bottom. After the preprocessing cell it should print `NLP_BACKEND = corenlp`.
+
+## 5. Web app (Next.js + Django)
+
+The Python side reuses this env (`requests` is the only package added to `requirements.txt`). The UI needs
+**Node.js 20+** (tested with Node 24 and npm 11): `cd APP\frontend; npm install`.
+Preparation steps, run commands and API are in [`APP/README.md`](APP/README.md).

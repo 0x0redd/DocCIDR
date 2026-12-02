@@ -1,4 +1,4 @@
-# --- Large local data / toolkits (keep on disk, do not push) ---
+# --- Large local data and NLP tools (keep on disk, do not push) ---
 Dataset/
 CDR_Data/
 CDR_Data.zip
@@ -14,16 +14,34 @@ desc*.xml
 embeddings/
 *.tar.gz
 
-# CUDA local installer packages
-cuda-repo-*.deb
-*.deb
+# Generated notebook outputs and bulky model artefacts
+results/*.h5
+results/*.npz
+results/*.pkl
+results/*.npy
+results/*.download
+results/pred_*.json
+results/probs_*.npy
+results/artifacts/*.pt
+results/artifacts/pubmedbert_tokenizer/
+results/artifacts/pubmedbert_config/
 
-# Local Python env
+# Web application generated and dependency files
+APP/frontend/.next/
+APP/frontend/out/
+APP/frontend/node_modules/
+APP/frontend/*.tsbuildinfo
+.vercel/
+.next/
+node_modules/
+
+# Local Python environment
 dl/
 .venv/
 venv/
 
-# Temp / caches
+# Logs and caches
+*.log
 .tmp/
 __pycache__/
 *.py[cod]
@@ -31,7 +49,7 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 
-# Secrets / env
+# Secrets / local environment
 .env
 .env.*
 
@@ -46,3 +64,6 @@ __MACOSX/
 .cursor/
 *.swp
 *~
+
+# Large installers
+*.deb

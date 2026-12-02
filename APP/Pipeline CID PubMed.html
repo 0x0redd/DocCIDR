@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pipeline CID PubMed</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono&display=swap">
+<style>
+/* VOICE: clinical, precise, calm — a lab tool for an NLP class
+   IDEA: an annotated manuscript proof, highlighter marks on the abstract
+   PICTURE: the abstract itself, chemicals in teal, diseases in coral, then token strips
+   COLOUR and TYPE: white paper, deep green-ink header band, teal + coral marks; Source Serif for the article, Inter for the tool
+   LAYOUT: header band with import, sticky step links, seven stacked steps */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101315);--ink:light-dark(#16191d,#e8ebee);--mut:light-dark(#5b646e,#9aa4ae);--line:light-dark(#e2e5e9,#272c32);--soft:light-dark(#f4f6f7,#171b1f);--top:light-dark(#0f2d2a,#0b1f1d);--chem:light-dark(#0b7a6c,#5fd4bf);--chemb:light-dark(#d5f1eb,#0e3a34);--dis:light-dark(#b8432a,#ff9479);--disb:light-dark(#fde2d8,#47201a);--warn:light-dark(#8a5a00,#f1c46b);--warnb:light-dark(#fff4dc,#3a2c0c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1180px;margin:0 auto}
+.top{background:var(--top);color:#eef6f4}
+.top h1{font:600 clamp(30px,4.4vw,46px)/1.05 Inter,sans-serif;margin:0 0 12px;text-wrap:balance;letter-spacing:-.01em}
+.top p{max-width:68ch;margin:0 0 22px;color:#bcd6d1}
+.imp{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px}
+.drop{border:1.5px dashed #5f8f88;border-radius:12px;padding:22px;display:flex;flex-direction:column;gap:12px;justify-content:center;min-height:150px}
+.drop.on{background:#1c4540}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{font:500 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{border-color:var(--mut)}.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--chem);outline-offset:2px}
+.btn.pri{background:#eef6f4;color:#0f2d2a;border-color:#eef6f4}.top .btn{background:transparent;color:#eef6f4;border-color:#5f8f88}.top .btn.pri{background:#eef6f4;color:#0f2d2a}
+.help{background:#163a36;border-radius:12px;padding:18px;font-size:14px;color:#cfe3df}.help b{color:#fff}.help ol{margin:6px 0 0;padding-left:20px}.help a{color:#9fe6d8}
+textarea{width:100%;min-height:120px;font:14px/1.5 'JetBrains Mono',monospace;border-radius:8px;border:1px solid var(--line);padding:10px;background:var(--bg);color:var(--ink)}
+.status{font-size:14px;color:#9fe6d8;min-height:1.4em}
+nav.scroll{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;padding:8px max(5vw,16px)}
+nav a{flex:none;color:var(--mut);text-decoration:none;font-size:14px;padding:8px 12px;border-radius:8px}nav a:hover{background:var(--soft);color:var(--ink)}
+section{border-bottom:1px solid var(--line)}
+h2{font:600 clamp(24px,3vw,32px)/1.1 Inter,sans-serif;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mut);margin:0 0 20px;max-width:75ch}
+.paper{font-family:'Source Serif 4',Georgia,serif;font-size:17px;line-height:1.7;max-width:78ch}
+.paper h3{font:600 22px/1.3 'Source Serif 4',Georgia,serif;margin:0 0 12px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:var(--mut);margin-bottom:14px}.meta b{color:var(--ink);font-weight:500}
+mark{border-radius:3px;padding:0 2px;color:inherit}mark.c{background:var(--chemb);box-shadow:inset 0 -2px var(--chem)}mark.d{background:var(--disb);box-shadow:inset 0 -2px var(--dis)}
+mark sub{font:11px Inter,sans-serif;color:var(--mut);margin-left:2px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin:6px 0 16px}.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:500;color:var(--mut)}td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+code,.mono{font-family:'JetBrains Mono',monospace;font-size:13px}
+.note{background:var(--warnb);color:var(--warn);border-radius:8px;padding:10px 14px;font-size:14px;margin:12px 0}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}.seg button{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 14px Inter,sans-serif;cursor:pointer}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cap{font-size:15px;margin:0 0 14px;max-width:80ch}
+.sent{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px dashed var(--line)}.sid{font-size:13px;color:var(--mut);padding-top:3px}
+.toks{display:flex;flex-wrap:wrap;gap:4px}.k{font:13px/1 'JetBrains Mono',monospace;padding:5px 6px;border-radius:5px;background:var(--soft);border:1px solid var(--line)}
+.k.c{background:var(--chemb);border-color:var(--chem);color:var(--chem)}.k.d{background:var(--disb);border-color:var(--dis);color:var(--dis)}
+.k.chg{outline:2px solid var(--warn);outline-offset:-1px}.k.rm{text-decoration:line-through;opacity:.45}
+.k.mc{background:var(--chem);color:var(--bg);border-color:var(--chem)}.k.md{background:var(--dis);color:var(--bg);border-color:var(--dis)}
+.scroll{overflow-x:auto}
+.mx td,.mx th{text-align:center;white-space:nowrap}.mx th[scope=row]{text-align:left}
+.cell{min-height:44px;min-width:120px;width:100%;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font:13px/1.35 Inter,sans-serif;padding:6px}
+.cell.pos{background:var(--chemb);border-color:var(--chem)}.cell.flt{opacity:.5;border-style:dashed}.cell.sel{outline:3px solid var(--ink);outline-offset:1px}
+.tag{display:inline-block;font-size:12px;border-radius:99px;padding:1px 8px;background:var(--soft);border:1px solid var(--line)}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}.stat{background:var(--soft);border-radius:10px;padding:10px 14px}.stat b{display:block;font-size:24px;font-weight:600;line-height:1.1}.stat span{font-size:13px;color:var(--mut)}
+label.inl{display:inline-flex;gap:8px;align-items:center;font-size:15px;min-height:44px}
+input[type=number],select{font:16px Inter,sans-serif;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}input[type=number]{width:76px}input[type=checkbox]{width:20px;height:20px}
+.arch{display:grid;gap:10px;max-width:760px}.blk{border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:var(--soft)}.blk b{font-weight:600}.blk .mono{color:var(--mut)}
+.blk.hl{background:var(--chemb);border-color:var(--chem)}.ar{text-align:center;color:var(--mut);line-height:1}.two{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+pre{background:var(--soft);border-radius:8px;padding:12px;overflow-x:auto;font:13px/1.5 'JetBrains Mono',monospace;margin:8px 0}
+.ok{color:var(--chem);font-weight:500}.bad{color:var(--dis);font-weight:500}
+.hide{display:none!important}
+html{scroll-padding-top:72px}
+@media(max-width:800px){.imp,.grid2{grid-template-columns:minmax(0,1fr)}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.sent{grid-template-columns:minmax(0,1fr)}.paper{font-size:16px}}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<h1>Du résumé PubMed à l'entrée du modèle</h1>
+<p>Déposez un article : l'outil extrait le titre et le résumé, affiche les annotations chimiques et maladies, rejoue le prétraitement de Zheng et al. (2018), construit les paires candidates et montre ce que le réseau reçoit en entrée.</p>
+<div class="imp">
+ <div class="drop" id="drop">
+  <div class="row">
+   <label class="btn pri" for="file">Choisir un fichier</label>
+   <input id="file" type="file" accept=".txt,.xml,.nbib,.pubtator,.bioc" class="hide">
+   <button class="btn" id="pasteBtn" type="button">Coller un texte</button>
+   <button class="btn" id="demoBtn" type="button">Recharger l'exemple</button>
+  </div>
+  <div>ou glissez-déposez ici un fichier PubTator, PubMed (format MEDLINE), PubMed XML ou BioC XML.</div>
+  <div id="pasteBox" class="hide"><textarea id="pasteTxt" placeholder="Collez un fichier PubTator, ou bien : titre sur la 1re ligne, résumé ensuite"></textarea><div class="row" style="margin-top:8px"><button class="btn pri" id="pasteGo" type="button">Analyser</button></div></div>
+  <div class="status" id="status" role="status"></div>
+ </div>
+ <div class="help">
+  <b>Obtenir le fichier d'un article</b>
+  <ol>
+   <li><b>Recommandé : PubTator3.</b> Ouvrez <a href="https://www.ncbi.nlm.nih.gov/research/pubtator3/">PubTator3</a>, cherchez le PMID, puis exportez au format PubTator. Le fichier contient le titre, le résumé et les annotations MeSH.</li>
+   <li><b>PubMed.</b> Sur la page de l'article, choisissez « Save », puis le format « PubMed ». Vous obtenez le titre et le résumé ; les entités se proposent ensuite à l'étape 2.</li>
+   <li><b>Corpus CDR.</b> Copiez un bloc d'article de <span class="mono">CDR_TestSet.PubTator.txt</span> : les relations CID sont incluses, ce qui permet d'évaluer.</li>
+  </ol>
+ </div>
+</div>
+</div></header>
+
+<nav class="scroll" aria-label="Étapes">
+ <a href="#s1">1 Article</a><a href="#s2">2 Entités</a><a href="#s3">3 Prétraitement</a><a href="#s4">4 Paires</a><a href="#s5">5 Entrée</a><a href="#s6">6 Modèle</a><a href="#s7">7 Prédiction</a>
+</nav>
+
+<main>
+<section class="band" id="s1"><div class="wrap">
+ <h2>1. Titre et résumé extraits</h2>
+ <p class="lead">Le titre devient la phrase S0. Le texte analysé est « titre + espace + résumé », comme dans le corpus CDR : les positions des annotations PubTator s'y rapportent.</p>
+ <div id="art"></div>
+</div></section>
+
+<section class="band" id="s2"><div class="wrap">
+ <h2>2. Annotations ajoutées : chimiques et maladies</h2>
+ <p class="lead">Chaque mention est reliée à un identifiant MeSH. Le modèle raisonne sur les identifiants : plusieurs mentions du même identifiant forment une seule entité.</p>
+ <div class="legend"><span><span class="sw" style="background:var(--chem)"></span>Chimique</span><span><span class="sw" style="background:var(--dis)"></span>Maladie</span></div>
+ <div id="entSrc"></div>
+ <div class="row" style="margin:8px 0 18px"><button class="btn" id="annotBtn" type="button">Proposer les entités avec Claude</button><span id="annotMsg" class="mut" style="font-size:14px;color:var(--mut)"></span></div>
+ <div class="paper" id="hl"></div>
+ <div class="grid2" style="margin-top:24px"><div id="tChem"></div><div id="tDis"></div></div>
+</div></section>
+
+<section class="band" id="s3"><div class="wrap">
+ <h2>3. Prétraitement, étape par étape</h2>
+ <p class="lead">Les cinq transformations du papier (section 2.2), appliquées à chaque phrase. Les jetons modifiés à une étape sont encadrés ; les jetons supprimés sont barrés.</p>
+ <div class="seg" id="seg"></div>
+ <p class="cap" id="cap"></p>
+ <div id="pre"></div>
+</div></section>
+
+<section class="band" id="s4"><div class="wrap">
+ <h2>4. Paires candidates</h2>
+ <p class="lead">Chaque chimique est associé à chaque maladie. Δ est le plus petit écart, en phrases, entre une mention du chimique et une mention de la maladie (Δ = 0 : intra-phrase). Cliquez sur une case pour l'ouvrir à l'étape 5.</p>
+ <div class="row" style="margin-bottom:12px"><label class="inl"><input type="checkbox" id="kOn" checked> Appliquer le filtre de distance (validation et test)</label><label class="inl">K = <input type="number" id="kVal" min="0" max="20" value="4"></label></div>
+ <div class="stats" id="pStats"></div>
+ <div class="scroll"><table class="mx" id="mx"></table></div>
+</div></section>
+
+<section class="band" id="s5"><div class="wrap">
+ <h2>5. Ce que reçoit le réseau pour une paire</h2>
+ <p class="lead">Le même document, après prétraitement, avec des marqueurs autour des mentions de la paire choisie uniquement. Les autres entités gardent leur identifiant, sans marqueur.</p>
+ <div class="row" style="margin-bottom:14px"><label class="inl" for="pairSel">Paire</label><select id="pairSel"></select></div>
+ <div id="inp"></div>
+ <div class="stats" id="shape" style="margin-top:18px"></div>
+ <p class="cap" style="color:var(--mut);font-size:14px">Les étiquettes morpho-syntaxiques (POS) sont produites par Stanford CoreNLP dans le papier ; elles ne sont pas calculées ici, seule leur dimension est indiquée.</p>
+</div></section>
+
+<section class="band" id="s6"><div class="wrap">
+ <h2>6. Passage dans le modèle</h2>
+ <p class="lead">Dimensions calculées pour ce document. Les tailles cachées sont celles de notre implémentation (110 unités par direction pour BiLSTM₁ et BiLSTM₃).</p>
+ <div class="arch" id="arch"></div>
+</div></section>
+
+<section class="band" id="s7"><div class="wrap">
+ <h2>7. Prédiction et post-traitement</h2>
+ <p class="lead">Aucun modèle entraîné ne tourne dans cette page. Importez les probabilités produites par votre notebook, ou demandez une estimation à Claude pour illustrer la suite du pipeline : seuil 0,5, filtre K, puis règle 1.</p>
+ <div class="row" style="margin-bottom:12px"><button class="btn" id="impBtn" type="button">Importer des probabilités</button><button class="btn" id="estBtn" type="button">Estimer avec Claude (illustration)</button></div>
+ <div id="impBox" class="hide">
+  <p class="cap">Format attendu : un objet JSON <code>{"D008012|D001919": 0.91, ...}</code> (chimique|maladie). Dans votre notebook, par exemple :</p>
+<pre>import json
+# probs : probabilités du modèle pour les paires de CET article, dans le même ordre que pairs
+print(json.dumps({f"{c}|{d}": round(float(p), 4) for (c, d), p in zip(pairs, probs)}))</pre>
+  <textarea id="impTxt" placeholder='{"D008012|D001919": 0.91}'></textarea>
+  <div class="row" style="margin-top:8px"><button class="btn" id="impGo" type="button">Appliquer</button><span id="impMsg" style="font-size:14px;color:var(--dis)"></span></div>
+ </div>
+ <div id="pred"></div>
+</div></section>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+let D=null,S=null,step=5,sel=null,preds=null,predSrc='',sample=null;
+
+const DEMO={pmid:'DEMO',src:'exemple rédigé pour la démonstration (annotations et relations CID fixées à la main)',
+ title:'Lidocaine-induced cardiac arrest in an elderly patient with ventricular arrhythmia.',
+ abstract:'A 67-year-old man received 100 mg of intravenous lidocaine for ventricular arrhythmia after surgery. Within 5 minutes he developed severe bradycardia followed by cardiac arrest. Resuscitation with epinephrine (1 mg) was successful. The patient had a history of hypotension (blood pressure 85/50 mmHg) treated with fluids. Serum lidocaine levels were elevated (8.2 microg/ml) (normal range 1.5-5). We conclude that lidocaine can cause bradycardia and cardiac arrest at therapeutic doses, especially in elderly patients.',
+ mentions:[['lidocaine','Chemical','D008012'],['epinephrine','Chemical','D004837'],['ventricular arrhythmia','Disease','D001145'],['bradycardia','Disease','D001919'],['cardiac arrest','Disease','D006323'],['hypotension','Disease','D007022']],
+ cids:['D008012|D001919','D008012|D006323']};
+
+function findAll(text,m){const out=[];const re=new RegExp('(?<![A-Za-z0-9])'+reEsc(m)+'(?![A-Za-z0-9])','gi');let x;while((x=re.exec(text)))out.push([x.index,x.index+x[0].length]);return out}
+function byMentions(text,list){const ents=[];for(const [m,type,id] of list)for(const [s,e] of findAll(text,m))ents.push({start:s,end:e,text:text.slice(s,e),type,id});return ents}
+const normId=s=>String(s||'').trim().split(/[|;,]/)[0].replace(/^MESH:/i,'').trim()||'inconnu';
+const normType=t=>/chem/i.test(t)?'Chemical':/disease/i.test(t)?'Disease':null;
+
+function parsePubTator(txt){let pmid=null,title='',abs='';const ents=[],cids=[];let gold=false;
+ for(const line of txt.split(/\r?\n/)){let m=line.match(/^([^|\t]+)\|t\|(.*)$/);
+  if(m){if(pmid&&m[1]!==pmid)break;pmid=m[1];title=m[2];continue}
+  m=line.match(/^([^|\t]+)\|a\|(.*)$/);if(m){if(m[1]===pmid)abs=m[2];continue}
+  const p=line.split('\t');if(p.length<4||(pmid&&p[0]!==pmid))continue;
+  if(p[1]==='CID'){gold=true;cids.push(normId(p[2])+'|'+normId(p[3]));continue}
+  if(/^\d+$/.test(p[1])&&/^\d+$/.test(p[2])){const type=normType(p[4]);if(type)ents.push({start:+p[1],end:+p[2],text:p[3],type,id:normId(p[5])})}}
+ if(!title&&!abs)throw new Error('Aucune ligne |t| ou |a| trouvée.');
+ return {pmid,title,abstract:abs,ents,cids,gold,src:'fichier PubTator'+(gold?' avec relations CID (corpus CDR)':'')}}
+
+function parseMedline(txt){const f={};let cur=null;
+ for(const line of txt.split(/\r?\n/)){const m=line.match(/^([A-Z]{2,4})\s*-\s(.*)$/);
+  if(m){cur=m[1];if(f[cur]===undefined)f[cur]=m[2];else if(cur==='AB'||cur==='TI')f[cur]+=' '+m[2];else cur=null}
+  else if(cur&&/^\s{4,}/.test(line))f[cur]+=' '+line.trim()}
+ if(!f.TI)throw new Error('Champ TI (titre) introuvable.');
+ return {pmid:f.PMID||null,title:f.TI.trim(),abstract:(f.AB||'').trim(),ents:[],cids:[],gold:false,src:'fichier PubMed (MEDLINE)'}}
+
+function parseXML(txt){const x=new DOMParser().parseFromString(txt,'application/xml');if(x.querySelector('parsererror'))throw new Error('XML illisible.');
+ if(x.querySelector('collection > document')){const doc=x.querySelector('collection > document');let title='',abs='',tOff=0,aOff=0;const raw=[];
+  for(const p of doc.querySelectorAll('passage')){const ty=[...p.querySelectorAll(':scope > infon')].find(i=>i.getAttribute('key')==='type')?.textContent||'';const t=p.querySelector(':scope > text')?.textContent||'';const off=+(p.querySelector(':scope > offset')?.textContent||0);
+   const isT=/title/i.test(ty)&&!title;if(isT){title=t;tOff=off}else if(/abstract/i.test(ty)&&!abs){abs=t;aOff=off}else continue;
+   for(const a of p.querySelectorAll(':scope > annotation')){const inf=k=>[...a.querySelectorAll('infon')].find(i=>i.getAttribute('key')===k)?.textContent;const loc=a.querySelector('location');if(!loc)continue;
+    raw.push({isT,o:+loc.getAttribute('offset'),l:+loc.getAttribute('length'),text:a.querySelector('text')?.textContent||'',type:normType(inf('type')||''),id:normId(inf('identifier')||inf('MESH')||inf('Identifier'))})}}
+  const ents=raw.filter(r=>r.type).map(r=>{const s=r.isT?r.o-tOff:title.length+1+(r.o-aOff);return {start:s,end:s+r.l,text:r.text,type:r.type,id:r.id}});
+  return {pmid:doc.querySelector(':scope > id')?.textContent||null,title,abstract:abs,ents,cids:[],gold:false,src:'fichier BioC XML'}}
+ const title=x.querySelector('ArticleTitle')?.textContent||'';if(!title)throw new Error('ArticleTitle introuvable.');
+ const abs=[...x.querySelectorAll('Abstract AbstractText')].map(n=>n.textContent.trim()).join(' ');
+ return {pmid:x.querySelector('PMID')?.textContent||null,title:title.trim(),abstract:abs,ents:[],cids:[],gold:false,src:'fichier PubMed XML'}}
+
+function parsePlain(txt){const lines=txt.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);if(!lines.length)throw new Error('Texte vide.');
+ return {pmid:null,title:lines[0],abstract:lines.slice(1).join(' '),ents:[],cids:[],gold:false,src:'texte collé'}}
+
+function parseAny(txt){const t=txt.trim();if(t.startsWith('<'))return parseXML(t);if(/^[^\n|]+\|t\|/m.test(t))return parsePubTator(t);if(/^PMID\s*-\s/m.test(t))return parseMedline(t);return parsePlain(t)}
+
+function cleanEnts(text,ents){const ok=[];for(const e of ents){if(text.slice(e.start,e.end).toLowerCase()===String(e.text).toLowerCase()){ok.push(e);continue}
+  const near=findAll(text,e.text).sort((a,b)=>Math.abs(a[0]-e.start)-Math.abs(b[0]-e.start))[0];if(near)ok.push({...e,start:near[0],end:near[1],text:text.slice(near[0],near[1])})}
+ ok.sort((a,b)=>a.start-b.start||(b.end-b.start)-(a.end-a.start));const out=[];let last=-1;for(const e of ok){if(e.start>=last){out.push(e);last=e.end}}return out}
+
+function load(d,annot){const text=d.title+' '+d.abstract;D={...d,text,tl:d.title.length,annot:annot||(d.ents.length?'fichier':'aucune'),cids:new Set(d.cids)};D.ents=cleanEnts(text,d.ents);sel=null;preds=null;predSrc='';compute();renderAll()}
+
+function splitSent(){const t=D.text,sp=[[0,D.tl]];let s=D.tl+1;const re=/[.!?]+(?=\s+["(\[]?[A-Z0-9])/g;re.lastIndex=s;let m;
+ const abbr=/(?:\b(?:e\.g|i\.e|vs|al|Dr|Fig|approx|ca|No|i\.v|p\.o|Mr|Mrs|resp|St)\.)$/i;
+ while((m=re.exec(t))){const end=m.index+m[0].length;if(abbr.test(t.slice(s,end)))continue;if(D.ents.some(e=>e.start<end&&e.end>end))continue;sp.push([s,end]);s=end;while(t[s]===' ')s++}
+ if(s<t.length)sp.push([s,t.length]);return sp.filter(([a,b])=>t.slice(a,b).trim())}
+
+function chunk(a,b,out){const re=/[A-Za-z0-9]+(?:[-'./][A-Za-z0-9]+)*|[^\sA-Za-z0-9]/g;const s=D.text.slice(a,b);let m;while((m=re.exec(s)))out.push({t:m[0]})}
+function tokSent(a,b){const out=[];let i=a;for(const e of D.ents){if(e.start<a||e.end>b||e.start<i)continue;chunk(i,e.start,out);out.push({t:D.text.slice(e.start,e.end),e});i=e.end}chunk(i,b,out);return out}
+const tag=e=>(e.type==='Chemical'?'C_':'D_')+e.id;
+
+function compute(){const spans=splitSent();
+ const sents=spans.map(([a,b],i)=>{const toks=tokSent(a,b);for(const k of toks){if(k.e){k.id=tag(k.e);k.e.sent=i}else if(/\d/.test(k.t))k.num=k.t.replace(/[\d.,]*\d[\d.,]*/g,'<num>')}
+  const st=[];toks.forEach((k,j)=>{if(k.t==='('||k.t==='[')st.push(j);else if(k.t===')'||k.t===']'){const o=st.pop();if(o===undefined)return;let has=false;for(let q=o;q<=j;q++)if(toks[q].e){has=true;break}if(!has)for(let q=o;q<=j;q++)toks[q].rm=true}});
+  return {a,b,toks}});
+ const ent=type=>{const map=new Map();for(const e of D.ents){if(e.type!==type)continue;let x=map.get(e.id);if(!x){x={id:e.id,n:0,names:new Map(),sents:new Set()};map.set(e.id,x)}x.n++;const nm=e.text.toLowerCase();x.names.set(nm,(x.names.get(nm)||0)+1);x.sents.add(e.sent)}
+  for(const x of map.values())x.name=[...x.names.entries()].sort((p,q)=>q[1]-p[1])[0][0];return [...map.values()]};
+ const chems=ent('Chemical'),dis=ent('Disease');const pairs=[];
+ for(const c of chems)for(const d of dis){let dist=Infinity;for(const i of c.sents)for(const j of d.sents)dist=Math.min(dist,Math.abs(i-j));pairs.push({c,d,key:c.id+'|'+d.id,dist,gold:D.gold?D.cids.has(c.id+'|'+d.id):null})}
+ S={sents,chems,dis,pairs};if(!sel&&pairs.length)sel=(pairs.find(p=>p.gold)||pairs[0]).key}
+
+const K=()=>Math.max(0,+$('#kVal').value||0);const kOn=()=>$('#kOn').checked;const filt=p=>kOn()&&p.dist>K();
+
+function hlRange(a,b){let h='',i=a;for(const e of D.ents){if(e.start<a||e.end>b)continue;h+=esc(D.text.slice(i,e.start))+'<mark class="'+(e.type==='Chemical'?'c':'d')+'">'+esc(D.text.slice(e.start,e.end))+'<sub>'+esc(e.id)+'</sub></mark>';i=e.end}return h+esc(D.text.slice(i,b))}
+
+function renderArticle(){const w=D.text.split(/\s+/).length;
+ $('#art').innerHTML='<div class="meta"><span>PMID <b>'+esc(D.pmid||'non indiqué')+'</b></span><span>Source <b>'+esc(D.src)+'</b></span><span><b>'+w+'</b> mots</span><span><b>'+S.sents.length+'</b> phrases (titre compris)</span></div><div class="paper"><h3>'+esc(D.title)+'</h3><p>'+(D.abstract?esc(D.abstract):'<em>Pas de résumé dans ce fichier.</em>')+'</p></div>'}
+
+function entTable(list,label,cls){if(!list.length)return '<h3 style="font-size:17px;margin:0 0 8px">'+label+'</h3><p style="color:var(--mut)">Aucune.</p>';
+ return '<h3 style="font-size:17px;margin:0 0 8px">'+label+' ('+list.length+')</h3><table><thead><tr><th>MeSH</th><th>Forme la plus fréquente</th><th class="n">Mentions</th><th>Phrases</th></tr></thead><tbody>'+list.map(x=>'<tr><td><span class="k '+cls+'">'+esc(x.id)+'</span></td><td>'+esc(x.name)+'</td><td class="n">'+x.n+'</td><td class="mono">'+[...x.sents].sort((a,b)=>a-b).map(i=>'S'+i).join(' ')+'</td></tr>').join('')+'</tbody></table>'}
+
+function renderEnts(){const src={fichier:'Annotations lues dans le fichier.',claude:'Entités et identifiants MeSH proposés par Claude : à vérifier sur la page MeSH avant toute conclusion.',aucune:'Ce fichier ne contient pas d\'annotations. Proposez-les avec Claude ou importez l\'export PubTator du même article.',demo:'Annotations de l\'exemple, fixées à la main.'}[D.annot];
+ $('#entSrc').innerHTML='<div class="'+(D.annot==='claude'||D.annot==='aucune'?'note':'cap')+'">'+esc(src)+'</div>';
+ $('#hl').innerHTML='<h3>'+hlRange(0,D.tl)+'</h3><p>'+hlRange(D.tl+1,D.text.length)+'</p>';
+ $('#tChem').innerHTML=entTable(S.chems,'Chimiques','c');$('#tDis').innerHTML=entTable(S.dis,'Maladies','d')}
+
+const STEPS=[['Segmentation','Le texte est découpé en phrases (CoreNLP dans le papier, règles simples ici). Le titre est S0. Une coupure n\'est jamais faite au milieu d\'une mention.'],
+ ['Tokenisation','Chaque phrase devient une suite de jetons. Une mention de plusieurs mots reste un seul bloc pour l\'étape suivante.'],
+ ['Mentions → MeSH','Chaque mention est remplacée par son identifiant, préfixé C_ (chimique) ou D_ (maladie). Des synonymes deviennent le même jeton.'],
+ ['Nombres → <num>','Toute suite de chiffres est remplacée par une étiquette unique : les valeurs exactes (doses, âges) n\'aident pas à décider d\'une relation et gonflent le vocabulaire.'],
+ ['Parenthèses','Les groupes entre parenthèses ou crochets qui ne contiennent aucune entité sont supprimés : ce sont surtout des doses, unités et valeurs de laboratoire.']];
+
+function chip(k,st){if(st===1)return '<span class="k'+(k.e?' '+(k.e.type==='Chemical'?'c':'d'):'')+'">'+esc(k.t)+'</span>';
+ if(k.e)return '<span class="k '+(k.e.type==='Chemical'?'c':'d')+(st===2?' chg':'')+'">'+esc(st>=2?k.id:k.t)+'</span>';
+ const t=st>=3&&k.num?k.num:k.t;return '<span class="k'+(st===3&&k.num?' chg':'')+(st===4&&k.rm?' rm':'')+'">'+esc(t)+'</span>'}
+
+function renderPre(){$('#seg').innerHTML=STEPS.map((s,i)=>'<button type="button" data-st="'+(i+1)+'" aria-pressed="'+(step===i+1)+'">'+(i+1)+'. '+esc(s[0])+'</button>').join('');
+ const all=S.sents.flatMap(s=>s.toks);const cnt=[S.sents.length+' phrases',all.length+' jetons',all.filter(k=>k.e).length+' mentions remplacées',all.filter(k=>k.num).length+' jetons numériques remplacés',all.filter(k=>k.rm).length+' jetons supprimés'][step-1];
+ $('#cap').innerHTML=esc(STEPS[step-1][1])+' <span class="tag">'+esc(cnt)+'</span>';
+ $('#pre').innerHTML=S.sents.map((s,i)=>'<div class="sent"><div class="sid">S'+i+(i===0?' · titre':'')+'</div><div>'+(step===1?'<div class="paper" style="font-size:16px">'+hlRange(s.a,s.b)+'</div>':'<div class="toks">'+s.toks.map(k=>chip(k,step-1)).join('')+'</div>')+'</div></div>').join('')}
+
+function renderPairs(){const P=S.pairs,n=P.length,intra=P.filter(p=>p.dist===0).length,fl=P.filter(filt).length,pos=P.filter(p=>p.gold).length;
+ $('#pStats').innerHTML=[[n,'paires candidates ('+S.chems.length+' × '+S.dis.length+')'],[intra,'intra-phrase'],[n-intra,'inter-phrases'],[fl,'écartées par le filtre K'],[D.gold?pos:'?',D.gold?'relations CID annotées':'étiquettes inconnues (pas de CID dans le fichier)']].map(([b,s])=>'<div class="stat"><b>'+esc(b)+'</b><span>'+esc(s)+'</span></div>').join('');
+ if(!n){$('#mx').innerHTML='<tr><td style="text-align:left">Il faut au moins un chimique et une maladie annotés.</td></tr>';return}
+ $('#mx').innerHTML='<thead><tr><th></th>'+S.dis.map(d=>'<th scope="col"><span class="k d">'+esc(d.id)+'</span><div style="font-weight:400">'+esc(d.name)+'</div></th>').join('')+'</tr></thead><tbody>'+
+  S.chems.map(c=>'<tr><th scope="row"><span class="k c">'+esc(c.id)+'</span><div style="font-weight:400">'+esc(c.name)+'</div></th>'+S.dis.map(d=>{const p=P.find(x=>x.c===c&&x.d===d);const f=filt(p);
+   return '<td><button type="button" class="cell'+(p.gold?' pos':'')+(f?' flt':'')+(sel===p.key?' sel':'')+'" data-k="'+esc(p.key)+'">Δ = '+p.dist+' · '+(p.dist===0?'intra':'inter')+'<br>'+(f?'écartée':p.gold===null?'étiquette ?':p.gold?'<b>CID</b>':'négatif')+'</button></td>'}).join('')+'</tr>').join('')+'</tbody>'}
+
+function finalToks(s,p){const out=[];for(const k of s.toks){if(k.rm)continue;if(k.e){const isC=p&&k.e.type==='Chemical'&&k.e.id===p.c.id,isD=p&&k.e.type==='Disease'&&k.e.id===p.d.id;
+  if(isC)out.push(['ch_start','mc'],[k.id,'c'],['ch_end','mc']);else if(isD)out.push(['ds_start','md'],[k.id,'d'],['ds_end','md']);else out.push([k.id,k.e.type==='Chemical'?'c':'d'])}else out.push([k.num||k.t,''])}return out}
+
+function renderInput(){const P=S.pairs;$('#pairSel').innerHTML=P.map(p=>'<option value="'+esc(p.key)+'"'+(p.key===sel?' selected':'')+'>'+esc(p.c.name+' → '+p.d.name+'  ('+p.key+')')+'</option>').join('');
+ const p=P.find(x=>x.key===sel);if(!p){$('#inp').innerHTML='<p style="color:var(--mut)">Aucune paire.</p>';$('#shape').innerHTML='';return}
+ const rows=S.sents.map(s=>finalToks(s,p));
+ $('#inp').innerHTML=(filt(p)?'<div class="note">Cette paire est écartée par le filtre K en validation et en test : elle serait prédite négative sans passer par le réseau.</div>':'')+rows.map((r,i)=>'<div class="sent"><div class="sid">S'+i+(i===0?' · titre':'')+'</div><div class="toks">'+r.map(([t,c])=>'<span class="k '+c+'">'+esc(t)+'</span>').join('')+'</div></div>').join('');
+ const L=Math.max(...rows.slice(1).map(r=>r.length),0),n=rows.length-1,Lt=rows[0].length;S.dims={n,L,Lt};
+ $('#shape').innerHTML=[['['+n+' × '+L+']','phrases du résumé × longueur max (après marqueurs)'],['['+Lt+']','jetons du titre'],['100 + 10 = 110','dimension par jeton : word2vec + POS'],['['+n+' × '+L+' × 110]','tenseur d\'entrée du document']].map(([b,s])=>'<div class="stat"><b class="mono" style="font-size:18px">'+esc(b)+'</b><span>'+esc(s)+'</span></div>').join('')}
+
+function renderModel(){const d=S.dims||{n:0,L:0,Lt:0};const B=(t,m,h)=>'<div class="blk'+(h?' hl':'')+'"><b>'+t+'</b><div class="mono">'+m+'</div></div>',A='<div class="ar">↓</div>';
+ $('#arch').innerHTML=B('Entrée du document','['+d.n+' phrases × '+d.L+' jetons × 110]')+A+
+ B('BiLSTM₁, appliqué à chaque phrase','110 → 2 × 110 = 220 par phrase · S′ : ['+d.n+' × 220]')+A+
+ '<div class="two">'+B('BiLSTM₂ sur la suite des phrases','S′ → D′l : 440','')+B('CNN, fenêtre 5, 300 filtres','max-pooling → D′c : 300','')+B('Titre : BiLSTM₃','['+d.Lt+' × 110] → D′t : 220','')+'</div>'+A+
+ B('Concaténation','[D′l ; D′c ; D′t] = 440 + 300 + 220 = 960')+A+
+ B('Couche dense + softmax','960 → 2 : P(CID), P(non CID) · dropout 0,5 · décision si P(CID) ≥ 0,5',1)}
+
+function renderPred(){const box=$('#pred');if(!preds){box.innerHTML='<p style="color:var(--mut)">Pas encore de probabilités pour ce document.</p>';return}
+ const P=S.pairs.map(p=>{const pr=preds[p.key];const f=filt(p);return {...p,pr,f,yes:!f&&pr!=null&&pr>=0.5,r1:false}});
+ let r1=null;const cand=P.filter(p=>!p.f);if(cand.length&&!P.some(p=>p.yes)){r1=cand.sort((a,b)=>(b.c.n+b.d.n)-(a.c.n+a.d.n))[0];r1.r1=true;r1.yes=true}
+ let tp=0,fp=0,fn=0;if(D.gold)for(const p of P){if(p.yes&&p.gold)tp++;else if(p.yes)fp++;else if(p.gold)fn++}
+ const Pr=tp+fp?tp/(tp+fp):0,Re=tp+fn?tp/(tp+fn):0,F=Pr+Re?2*Pr*Re/(Pr+Re):0,pc=x=>(100*x).toFixed(1).replace('.',',');
+ box.innerHTML=(predSrc==='claude'?'<div class="note">Probabilités estimées par Claude à la lecture du texte, pas par le modèle de Zheng et al. Elles servent seulement à illustrer le post-traitement.</div>':'<div class="cap">Probabilités importées depuis le notebook.</div>')+
+ '<div class="scroll"><table class="stack"><thead><tr><th>Paire</th><th class="n">P(CID)</th><th>Filtre K</th><th>Décision</th>'+(D.gold?'<th>Vérité</th>':'')+'</tr></thead><tbody>'+
+ P.sort((a,b)=>(b.pr??-1)-(a.pr??-1)).map(p=>'<tr><td>'+esc(p.c.name)+' → '+esc(p.d.name)+'<div class="mono" style="color:var(--mut)">'+esc(p.key)+'</div></td><td class="n">'+(p.pr==null?'—':p.pr.toFixed(2).replace('.',','))+'</td><td>'+(p.f?'écartée (Δ = '+p.dist+')':'gardée')+'</td><td>'+(p.yes?'<span class="ok">CID</span>'+(p.r1?' <span class="tag">règle 1</span>':''):'non')+'</td>'+(D.gold?'<td>'+(p.gold?'CID':'non')+' '+(p.yes===p.gold?'<span class="ok">✓</span>':'<span class="bad">✗</span>')+'</td>':'')+'</tr>').join('')+'</tbody></table></div>'+
+ '<p class="cap" style="margin-top:14px">'+(r1?'Aucune paire ne dépassait 0,5 : la règle 1 retient la paire dont les entités sont les plus mentionnées.':'Au moins une paire dépasse 0,5 : la règle 1 ne s\'applique pas.')+' La règle 2 (garder la maladie la plus spécifique dans l\'arbre MeSH) demande les numéros d\'arbre MeSH : elle n\'est pas appliquée ici.</p>'+
+ (D.gold?'<div class="stats">'+[[pc(Pr),'précision (%)'],[pc(Re),'rappel (%)'],[pc(F),'F1 (%) sur cet article']].map(([b,s])=>'<div class="stat"><b>'+b+'</b><span>'+s+'</span></div>').join('')+'</div>':'<p style="color:var(--mut);font-size:14px">Pas de relations CID dans le fichier : impossible de calculer précision et rappel.</p>')}
+
+function renderAll(){renderArticle();renderEnts();renderPre();renderPairs();renderInput();renderModel();renderPred();updClaude()}
+function updClaude(){$('#annotBtn').disabled=!sample;$('#estBtn').disabled=!sample||!S.pairs.length;if(!sample){$('#annotMsg').textContent='Fonction Claude indisponible dans cette vue.'}}
+function status(m){$('#status').textContent=m}
+
+async function readFile(f){try{const t=await f.text();load(parseAny(t));status('« '+f.name+' » chargé.')}catch(e){status('Lecture impossible : '+e.message)}}
+$('#file').addEventListener('change',e=>{if(e.target.files[0])readFile(e.target.files[0]);e.target.value=''});
+const dz=$('#drop');dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('on')});dz.addEventListener('dragleave',()=>dz.classList.remove('on'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('on');const f=e.dataTransfer.files[0];if(f)readFile(f)});
+$('#pasteBtn').addEventListener('click',()=>$('#pasteBox').classList.toggle('hide'));
+$('#pasteGo').addEventListener('click',()=>{try{load(parseAny($('#pasteTxt').value));status('Texte analysé.')}catch(e){status('Analyse impossible : '+e.message)}});
+function loadDemo(){const t=DEMO.title+' '+DEMO.abstract;load({pmid:DEMO.pmid,title:DEMO.title,abstract:DEMO.abstract,ents:byMentions(t,DEMO.mentions),cids:DEMO.cids,gold:true,src:DEMO.src},'demo');status('Exemple chargé.')}
+$('#demoBtn').addEventListener('click',loadDemo);
+$('#seg').addEventListener('click',e=>{const b=e.target.closest('button[data-st]');if(b){step=+b.dataset.st;renderPre()}});
+$('#mx').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b){sel=b.dataset.k;renderPairs();renderInput();renderModel();$('#s5').scrollIntoView()}});
+$('#pairSel').addEventListener('change',e=>{sel=e.target.value;renderPairs();renderInput();renderModel()});
+['#kOn','#kVal'].forEach(id=>$(id).addEventListener('input',()=>{renderPairs();renderInput();renderPred()}));
+$('#impBtn').addEventListener('click',()=>$('#impBox').classList.toggle('hide'));
+$('#impGo').addEventListener('click',()=>{$('#impMsg').textContent='';try{const v=JSON.parse($('#impTxt').value);const o={};
+ const put=(k,p)=>{const [c,d]=String(k).split('|').map(s=>normId(String(s).replace(/^[CD]_/,'')));o[c+'|'+d]=+p};
+ if(Array.isArray(v))v.forEach(r=>put((r.chem||r.c)+'|'+(r.dis||r.d),r.p??r.prob));else for(const k in v)put(k,v[k]);
+ const hit=S.pairs.filter(p=>o[p.key]!=null).length;if(!hit)throw new Error('aucune clé ne correspond aux paires de cet article.');preds=o;predSrc='import';renderPred();$('#impMsg').textContent=''}catch(e){$('#impMsg').textContent='Import refusé : '+e.message}});
+
+async function askJSON(prompt){try{return await sample.json(prompt,{modelTier:'default'})}catch(e){if(e&&e.code)throw e;const r=await sample(prompt,{modelTier:'default'});const m=r.text.match(/\{[\s\S]*\}/);return JSON.parse(m?m[0]:r.text)}}
+$('#annotBtn').addEventListener('click',async()=>{if(!sample)return;const b=$('#annotBtn');b.disabled=true;$('#annotMsg').textContent='Annotation en cours…';
+ try{const r=await askJSON('Tu es un annotateur biomédical qui suit les consignes du corpus BioCreative V CDR. Repère toutes les mentions de substances chimiques ou médicaments (type "Chemical") et de maladies ou symptômes (type "Disease") dans le texte ci-dessous. Pour chacune, donne la mention exactement comme elle est écrite dans le texte et son identifiant MeSH (descripteur D…… ou concept supplémentaire C……). Réponds uniquement avec un objet JSON de la forme {"entities":[{"text":"...","type":"Chemical","mesh":"D000000"}]}, sans autre texte.\n\nTEXTE :\n'+D.text);
+  const list=(r.entities||[]).filter(e=>e&&e.text&&normType(e.type)).map(e=>[String(e.text),normType(e.type),normId(e.mesh)]);
+  const ents=byMentions(D.text,list);if(!ents.length)throw new Error('aucune mention retrouvée dans le texte');
+  D.ents=cleanEnts(D.text,ents);D.annot='claude';sel=null;preds=null;compute();renderAll();$('#annotMsg').textContent=S.chems.length+' chimiques et '+S.dis.length+' maladies proposés.'}
+ catch(e){$('#annotMsg').textContent=e&&e.code==='not_granted'?'Accès à Claude refusé.':e&&e.code==='rate_limited'?'Trop de demandes, réessayez dans un moment.':'Échec : '+(e&&e.message||e)}finally{b.disabled=!sample}});
+$('#estBtn').addEventListener('click',async()=>{if(!sample)return;const b=$('#estBtn');b.disabled=true;$('#pred').innerHTML='<p style="color:var(--mut)">Estimation en cours…</p>';
+ try{const list=S.pairs.map(p=>p.key+' : '+p.c.name+' → '+p.d.name).join('\n');
+  const r=await askJSON('Tâche BioCreative V CDR : relation CID (chemical-induced disease) au niveau du document. Pour chaque paire chimique|maladie ci-dessous, estime la probabilité (entre 0 et 1) que le titre et le résumé affirment que le chimique induit ou cause la maladie. Une maladie traitée par le chimique, ou une simple co-occurrence, n\'est pas une relation CID. Réponds uniquement avec un objet JSON {"Dxxxxxx|Dyyyyyy": 0.0} qui reprend exactement les clés données.\n\nPAIRES :\n'+list+'\n\nTEXTE :\n'+D.text);
+  const o={};for(const k in r)o[k.split('|').map(normId).join('|')]=+r[k];preds=o;predSrc='claude';renderPred()}
+ catch(e){$('#pred').innerHTML='<p class="bad">'+esc(e&&e.code==='rate_limited'?'Trop de demandes, réessayez dans un moment.':'Échec de l\'estimation : '+(e&&e.message||e))+'</p>'}finally{b.disabled=!sample}});
+
+loadDemo();status('');
+if(window.claude&&claude.use)claude.use('sample').then(s=>{sample=s;updClaude();$('#annotMsg').textContent=''}).catch(()=>{});
+}
+</script>
+</body>
+</html>

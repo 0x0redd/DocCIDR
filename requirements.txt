@@ -55,6 +55,9 @@ notebook==7.6.3
 ipykernel==7.3.0
 ipywidgets==8.1.9
 
+# Web app (APP/backend): Django API + PubTator3 client (also used by tests/smoke_api.py)
+requests==2.34.2
+
 # Other projects that share this env
 Django==5.2.18
 django-cors-headers==4.9.0

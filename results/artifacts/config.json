@@ -1,0 +1,32 @@
+{
+  "k_window": 4,
+  "max_sents": 30,
+  "max_words": 120,
+  "word_dim": 100,
+  "pos_dim": 10,
+  "cnn_window": 5,
+  "cnn_filters": 300,
+  "dropout": 0.5,
+  "threshold": 0.5,
+  "n_words": 10504,
+  "n_pos": 50,
+  "word_matrix_shape": [
+    10504,
+    100
+  ],
+  "pos_matrix_shape": [
+    50,
+    10
+  ],
+  "weights": "results\\main.weights.h5",
+  "vocab_fit_on": "split.json train (seed 100, subset 3), no K filter",
+  "n_train_pairs": 9656,
+  "bert_model": "microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext",
+  "bert_markers": [
+    "[CHEM]",
+    "[/CHEM]",
+    "[DIS]",
+    "[/DIS]"
+  ],
+  "bert_max_len": 512
+}
